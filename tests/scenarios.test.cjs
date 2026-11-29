@@ -71,3 +71,52 @@ test("one-axis transport matches a sorted-return oracle and covariance matches a
   const offset=replay({returns:[[Math.log(.8),Math.log(1.1)]]},[.5,.5],0,1);
   assert.ok(Math.abs(offset.contributions[1]-.05)<1e-12 && Math.abs(offset.drawdown+.05)<1e-12);
 });
+
+test("hosted reports use the pinned market panel and the same replay as a local export", async t => {
+  const {createHash} = require("node:crypto");
+  const {historyRange, portfolioReport} = require("../docs/scenarios/engine.js");
+  const handler = require("../api/scenarios.js");
+  const panel = {...demoPanel(), kind:"market"};
+  const json = JSON.stringify(panel);
+  const hash = createHash("sha256").update(json).digest("hex");
+  const url = "https://fixture.private.blob.vercel-storage.com/scenarios/" + hash + ".json";
+  const previous = {SCENARIO_PANEL_URL: process.env.SCENARIO_PANEL_URL, BLOB_READ_WRITE_TOKEN: process.env.BLOB_READ_WRITE_TOKEN};
+  t.after(() => {
+    for (const [key,value] of Object.entries(previous)) {
+      if (value === undefined) delete process.env[key]; else process.env[key]=value;
+    }
+  });
+  process.env.SCENARIO_PANEL_URL = url;
+  process.env.BLOB_READ_WRITE_TOKEN = "test-credential";
+  let serveCorrectBytes = false;
+  const read = t.mock.method(globalThis, "fetch", async (input, options) => {
+    assert.equal(input.href, url);
+    assert.equal(options.headers.Authorization, "Bearer test-credential");
+    return new Response(serveCorrectBytes ? json : "{}");
+  });
+  async function request(method, body) {
+    const res = {headers:{}, setHeader(k,v){this.headers[k]=v;}, status(code){this.code=code;return this;},
+      json(data){this.data=data;return this;}};
+    return handler({method,body},res);
+  }
+  assert.equal((await request("PUT")).code,405);
+  for (const body of [{weights:[100]}, {weights:[100,null,0,0,0],asOf:null},
+      {weights:[20,20,20,20,20],asOf:"2026-02-30"}]) assert.equal((await request("POST",body)).code,400);
+  assert.equal(read.mock.callCount(),0);
+  assert.equal((await request("GET")).code,503);
+  serveCorrectBytes = true;
+  const latest = await request("GET");
+  assert.equal(latest.code,200);
+  assert.deepEqual(latest.data.history,historyRange(panel));
+  const end = panel.dates.at(-1);
+  assert.deepEqual(latest.data.report,portfolioReport(panel,[.2,.2,.2,.2,.2],await findMatches(panel,end)));
+  assert.deepEqual(Object.keys(latest.data).sort(),["history","report"]);
+  const date = "2023-05-07"; // Sunday
+  const custom = await request("POST",{asOf:date,weights:[50,0,30,10,10]});
+  assert.equal(custom.code,200);
+  assert.equal(custom.data.report.query.end,"2023-05-05");
+  assert.deepEqual(custom.data.report,portfolioReport(panel,[.5,0,.3,.1,.1],await findMatches(panel,date)));
+  assert.equal(custom.headers["Cache-Control"],"no-store");
+  assert.equal((await request("POST",{asOf:"2099-01-01",weights:[0,0,100,0,0]})).code,400);
+  assert.equal(read.mock.callCount(),2);
+});

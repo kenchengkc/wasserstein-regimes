@@ -156,7 +156,28 @@ const ScenarioModel = (() => {
     return {end, count, wasserstein:chooseThree(sw,length,queryStart), covariance:chooseThree(cov,length,queryStart)};
   }
 
-  // Reproducible artificial weekdays and returns for the public example.
+  function historyRange(panel) {
+    return {first: panel.dates[0], earliestAsOf: panel.dates[firstEnd], last: panel.dates.at(-1)};
+  }
+
+  function portfolioReport(panel, weights, scores) {
+    function matchResult({end, distance}) {
+      const start = end - length;
+      const {drawdown, peak, trough, contributions} = replay(panel, weights, start, end);
+      return {start: panel.dates[start], end: panel.dates[end], distance, drawdown,
+        peak: panel.dates[peak], trough: panel.dates[trough], contributions};
+    }
+    const start = scores.end - length;
+    return {
+      query: {start: panel.dates[start], end: panel.dates[scores.end],
+        drawdown: replay(panel, weights, start, scores.end).drawdown},
+      count: scores.count,
+      wasserstein: scores.wasserstein.map(matchResult),
+      covariance: scores.covariance.map(matchResult)
+    };
+  }
+
+  // Deterministic synthetic history for model verification.
   function demoPanel() {
     let state=42;
     const uniform = () => { state=(Math.imul(1664525,state)+1013904223)>>>0; return (state+0.5)/4294967296; };
@@ -178,6 +199,6 @@ const ScenarioModel = (() => {
     }
     return {version:1,kind:"demo",symbols,scaleCutoff:"2022-12-30",dates,returns,directions};
   }
-  return {length, symbols, firstEnd, parseWeights, chooseThree, validatePanel, replay, findMatches, demoPanel};
+  return {length, symbols, firstEnd, parseWeights, chooseThree, validatePanel, replay, findMatches, historyRange, portfolioReport, validDate, demoPanel};
 })();
 if (typeof module !== "undefined") module.exports = ScenarioModel;

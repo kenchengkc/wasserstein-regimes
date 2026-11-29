@@ -12,6 +12,8 @@ Treat each trailing return window as an empirical probability distribution. Comp
 
 **Current evidence:** Univariate and joint-distribution studies, robustness controls and frozen risk forecasting are complete. The exploratory risk study found **no demonstrated forecasting advantage over simple baselines**. Cross-provider and point-in-time validation remain open. The [research agenda](docs/research-roadmap.md) prioritizes controlled tests of within-window temporal order and the reliability of the observed partitions.
 
+Enter ETF weights and an as-of date to compare three historical periods under each method, with portfolio drawdowns and loss contributions by holding. [Open the live scenario report](https://wasserstein-regimes.vercel.app/scenarios/).
+
 ## What is implemented
 
 | Area | Capabilities |

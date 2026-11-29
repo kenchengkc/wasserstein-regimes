@@ -79,3 +79,9 @@ Validate adjusted-series behavior at splits and dividends. Genuine crashes belon
 Each adapter exposes coverage, bar convention, adjustment support, and rate-limit capabilities. Fetch with bounded exponential backoff, jitter, timeouts, pagination completeness checks, and retry budgets. Recognize provider error payloads returned with HTTP 200. Fail incomplete acquisitions atomically; write to a temporary snapshot and promote only after validation. Log redacted metadata and checksums, not secret-bearing requests.
 
 Use `.env` locally if desired but never commit it. Tests use artificial fixtures or specifically redistributable samples. Provider integration tests are opt-in and credential-gated. Code and documentation are GPL-3.0-only; raw or derived third-party data must satisfy the provider's separate terms before any repository or report publication.
+
+## Live portfolio scenario history
+
+The live report uses the same snapshot as the joint ETF study. The server verifies the panel checksum and returns match dates, distances, portfolio drawdowns and holding contributions. A report opened from a local export runs the same calculations in the browser.
+
+To install a study snapshot in another deployment, run `python scripts/export_scenarios.py` with the source files named in `configs/joint_market.yaml`. Compute the SHA-256 of `artifacts/scenarios/etf-panel.json` and upload it to a private Vercel Blob store at `scenarios/<sha256>.json`. Connect the store to the deployment environment and set `SCENARIO_PANEL_URL` to the private blob URL. The function reads it using the store’s server-side `BLOB_READ_WRITE_TOKEN`. To publish a new vintage, upload it under its own checksum, update the URL and redeploy.

@@ -8,7 +8,7 @@
 
 This research compares full empirical return distributions with volatility, moment and dependence baselines. Synthetic controls establish what the representations can distinguish; chronological market studies test their stability and forecasting value.
 
-[Open the portfolio scenario report](scenarios/index.html) to compare historical matches and replay a weighted portfolio through each drawdown.
+[Open the portfolio scenario report](scenarios/index.html) to enter weights for SPY, QQQ, TLT, GLD and HYG and compare historical drawdowns. The report loads the ETF study history automatically.
 
 ## Marginal clusters mostly reflect scale
 
