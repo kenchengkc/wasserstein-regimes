@@ -8,6 +8,8 @@
 
 This research compares full empirical return distributions with volatility, moment and dependence baselines. Synthetic controls establish what the representations can distinguish; chronological market studies test their stability and forecasting value.
 
+[Open the portfolio scenario report](scenarios/index.html) to compare historical matches and replay a weighted portfolio through each drawdown.
+
 ## Marginal clusters mostly reflect scale
 
 In SPY, **97.87%** of raw-W2 training-centroid separation is scale. Holdout assignments closely agree with volatility-only clustering (**ARI 0.990**). Independent QQQ, TLT, GLD and HYG studies find **95.27–97.53%** scale contribution. Shape stability is mixed; TLT and HYG occupy only one raw holdout state.

@@ -18,6 +18,7 @@ theme:
     - content.code.copy
 nav:
   - Overview: index.md
+  - Portfolio scenario report: scenarios/index.html
   - Research:
       - Methods: methods.md
       - Univariate study: research-results.md

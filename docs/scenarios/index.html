@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Portfolio scenario report · Wasserstein Regimes</title>
+  <link rel="icon" href="../assets/brand/wasserstein-regimes-logo.png">
+  <link rel="stylesheet" href="report.css">
+</head>
+<body>
+<header class="mast"><a href="../" class="home"><img src="../assets/brand/wasserstein-regimes-logo.png" alt="" width="32" height="32">Wasserstein Regimes</a><a href="../methods/">Research methods</a></header>
+<main>
+  <h1>Portfolio scenario report</h1>
+  <p class="intro">Your as-of date selects a 63-session market window. Compare its three closest historical matches under each method, then use your weights to measure peak-to-trough losses and each holding’s contribution.</p>
+  <section class="panel" aria-label="Portfolio inputs">
+    <div class="source"><div><strong id="source"></strong><span id="coverage"></span></div>
+      <label class="file-button">Open ETF data<input type="file" id="file" accept=".json,application/json"></label>
+    </div>
+    <form id="inputs">
+      <div class="fields"><label class="date-field">As-of date<input type="date" id="as-of" required></label>
+      <fieldset><legend>Portfolio weights (%)</legend><div id="weights"></div></fieldset></div>
+      <div class="actions"><button type="submit">Compare periods</button><span id="sum"></span></div>
+    </form>
+    <p id="status" role="status" aria-live="polite"></p>
+  </section>
+  <section id="results" aria-label="Scenario results" hidden>
+    <h2>Reference window</h2><div id="query" class="reference"></div>
+    <h2>Historical matches</h2>
+    <p class="note">Holding contributions are percentage points of portfolio value at the peak. Negative values drove the loss. Positive values offset it.</p>
+    <div id="matches"></div>
+  </section>
+  <details class="method"><summary>Data and calculations</summary>
+    <p>The public example uses simulated weekday returns. For the ETF study, run <code>python scripts/export_scenarios.py</code> from the repository root in the research environment with the five matching snapshots. Open the generated HTML directly, or select its companion JSON using <strong>Open ETF data</strong>. For your own data, pass <code>--prices prices.csv</code> with columns <code>Date,SPY,QQQ,TLT,GLD,HYG</code> and one adjusted close for every asset on each NYSE session. This uses the first 252 returns for asset scales, subject to the as-of cutoff below. The report processes files in your browser. The ETF snapshots contain revised adjusted closes.</p>
+    <p>The as-of date selects the latest available close on or before that date, interpreted after market close. Each 63-return window uses 64 prices. Candidates end before the reference window’s first price. Within each method, selection follows distance order while reserving room for three periods with disjoint prices. Ties favor the earlier period. Both methods may select the same episode.</p>
+    <p>Both distances use the same five asset log returns, divided by historical standard deviations. Scaling uses the earlier of the study’s scale cutoff and the last eligible close before the reference window. Sliced Wasserstein uses the root mean squared difference between sorted returns on 64 fixed unit projections. Covariance uses the Frobenius distance between population covariance matrices. Smaller values indicate closer matches within a method.</p>
+    <p>Weights apply to the replay. Changing them leaves the market matches fixed. Each session starts at the entered weights, with simple returns, daily rebalancing and zero costs. The peak includes the opening portfolio value. Contributions sum each holding’s daily profit or loss from the portfolio peak through its trough and divide by peak wealth. Rounding can affect displayed totals.</p>
+  </details>
+  <noscript>This report requires JavaScript to calculate historical matches.</noscript>
+</main>
+<script id="initial-panel" type="application/json">null</script>
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
