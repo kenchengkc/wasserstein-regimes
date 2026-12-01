@@ -93,3 +93,9 @@ node scripts/index_scenarios.cjs artifacts/scenarios/etf-panel.json artifacts/sc
 The index stores the three matches under each method for every eligible trading close. Each search uses return rows dated through that close and applies the study’s historical scaling cutoff. The underlying adjusted prices still reflect later revisions. The server looks up the dates and replays the requested weights at request time. Plain panels and indexes from an earlier matching version use the exact search on demand. Run `node scripts/benchmark_scenarios.cjs artifacts/scenarios/indexed-etf-panel.json` to time both paths on the latest 21 sessions and verify their results agree. Timings exclude file loading and network latency.
 
 Compute the SHA-256 of `artifacts/scenarios/indexed-etf-panel.json` and upload it to a private Vercel Blob store at `scenarios/<sha256>.json`. Connect the store to the deployment environment and set `SCENARIO_PANEL_URL` to the private blob URL. The function reads it using the store’s server-side `BLOB_READ_WRITE_TOKEN`. To publish a new vintage, upload it under its own checksum, update the URL and redeploy.
+
+### Production timing
+
+A December 1, 2026 check compared the same ETF snapshot on revisions `7a69887` and `dca5955`. One client sent a warm-up request followed by six distinct as-of dates from 2014 through 2026, using weights of 40%, 15%, 20%, 10% and 15% in the report’s ticker order. Median end-to-end API latency fell from 948 ms to 91 ms. All six reports matched exactly.
+
+For the 21 trading sessions ending August 31, 2026, collecting the rows with 21 sequential requests took 26.04 seconds. One indexed request returned the same rows in 0.36 seconds. These measurements include network time and exclude browser rendering.

@@ -95,7 +95,7 @@
     if (!recent) return;
     for (const day of recent) {
       const row=body.insertRow(), date=row.insertCell(), open=node("button");
-      open.append(monthDay.format(new Date(day.date+"T00:00:00Z")),node("span",day.date.slice(0,4),"session-year"));
+      open.append(monthDay.format(new Date(day.date+"T00:00:00Z"))," ",node("span",day.date.slice(0,4),"session-year"));
       open.type="button";
       open.setAttribute("aria-label","Open report for "+day.date);
       open.addEventListener("click",async () => {

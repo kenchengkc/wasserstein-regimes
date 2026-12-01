@@ -35,11 +35,9 @@ input[type=number] { width:5.3rem; }
 .recent-table th,.recent-table td { padding:.35rem .6rem; }
 .recent-table :is(th,td):not(:first-child) { text-align:right; }
 .recent-table button { background:none; border:0; padding:.25rem 0; color:var(--teal); text-decoration:underline; white-space:nowrap; }
-.session-year::before { content:", "; }
 @media(max-width:420px) {
   .recent-table th,.recent-table td { font-size:.78rem; padding:.35rem .15rem; }
   .session-year { display:block; color:var(--muted); font-weight:400; }
-  .session-year::before { content:none; }
 }
 .actions { justify-content:flex-start; }
 #sum,.note,.distance,.method,.dates { font-size:.9rem; color:var(--muted); }
