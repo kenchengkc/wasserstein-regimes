@@ -101,7 +101,7 @@ test("hosted reports use the pinned market panel and the same replay as a local 
   }
   assert.equal((await request("PUT")).code,405);
   for (const body of [{weights:[100]}, {weights:[100,null,0,0,0],asOf:null},
-      {weights:[20,20,20,20,20],asOf:"2026-02-30"}]) assert.equal((await request("POST",body)).code,400);
+      {weights:[20,20,20,20,20],asOf:"2026-02-30"}, {weights:[20,20,20,20,20],asOf:null,includeRecent:42}]) assert.equal((await request("POST",body)).code,400);
   assert.equal(read.mock.callCount(),0);
   assert.equal((await request("GET")).code,503);
   serveCorrectBytes = true;
@@ -119,4 +119,61 @@ test("hosted reports use the pinned market panel and the same replay as a local 
   assert.equal(custom.headers["Cache-Control"],"no-store");
   assert.equal((await request("POST",{asOf:"2099-01-01",weights:[0,0,100,0,0]})).code,400);
   assert.equal(read.mock.callCount(),2);
+});
+
+test("a built snapshot serves the same session history as individual as-of searches", async t => {
+  const fs = require("node:fs");
+  const path = require("node:path");
+  const {tmpdir} = require("node:os");
+  const {createHash} = require("node:crypto");
+  const {execFileSync} = require("node:child_process");
+  const {firstEnd, createReporter, portfolioReport, rankingVersion} = require("../docs/scenarios/engine.js");
+  const p = demoPanel(), n = firstEnd + 27;
+  const panel = {...p, kind:"market", dates:p.dates.slice(0,n), returns:p.returns.slice(0,n-1)};
+  const dir = fs.mkdtempSync(path.join(tmpdir(), "scenario-index-"));
+  t.after(() => fs.rmSync(dir, {recursive:true,force:true}));
+  const input = path.join(dir,"panel.json"), output = path.join(dir,"indexed.json");
+  fs.writeFileSync(input, JSON.stringify(panel));
+  execFileSync(process.execPath,[path.join(__dirname,"../scripts/index_scenarios.cjs"),input,output]);
+  const snapshot = JSON.parse(fs.readFileSync(output));
+  assert.equal(snapshot.rankingVersion,rankingVersion);
+  assert.equal(snapshot.rankings.length,n-firstEnd);
+  const weights = [.5,.3,0,.1,.1];
+  const local = createReporter(panel);
+  const expected = [];
+  for (let end=n-1; end>=n-21; --end) {
+    const score = await findMatches(panel,panel.dates[end]);
+    assert.deepEqual(score,snapshot.rankings[end-firstEnd]);
+    const day = portfolioReport(panel,weights,score);
+    expected.push({date:panel.dates[end],reference:day.query.drawdown,
+      wasserstein:Math.min(...day.wasserstein.map(m=>m.drawdown)),covariance:Math.min(...day.covariance.map(m=>m.drawdown))});
+  }
+  assert.deepEqual((await local(panel.dates.at(-1),weights,true)).recent,expected);
+
+  const originalEnv = {url:process.env.SCENARIO_PANEL_URL,token:process.env.BLOB_READ_WRITE_TOKEN};
+  t.after(() => {
+    if (originalEnv.url === undefined) delete process.env.SCENARIO_PANEL_URL; else process.env.SCENARIO_PANEL_URL=originalEnv.url;
+    if (originalEnv.token === undefined) delete process.env.BLOB_READ_WRITE_TOKEN; else process.env.BLOB_READ_WRITE_TOKEN=originalEnv.token;
+  });
+  let bytes;
+  t.mock.method(globalThis,"fetch",async () => new Response(bytes));
+  function serve(study) {
+    bytes = JSON.stringify(study);
+    const digest = createHash("sha256").update(bytes).digest("hex");
+    process.env.SCENARIO_PANEL_URL="https://fixture.private.blob.vercel-storage.com/scenarios/"+digest+".json";
+    process.env.BLOB_READ_WRITE_TOKEN="fixture";
+    delete require.cache[require.resolve("../api/scenarios.js")];
+    const handler = require("../api/scenarios.js");
+    return asOf => handler({method:"POST",body:{asOf,weights:[50,30,0,10,10],includeRecent:true}},
+      {setHeader(){},status(code){this.code=code;return this;},json(data){return {code:this.code,...data};}});
+  }
+  const hosted = serve(snapshot);
+  const latest = await hosted(panel.dates.at(-1));
+  assert.equal(latest.code,200);
+  assert.deepEqual(latest.recent,expected);
+  const first = await hosted(panel.dates[firstEnd]);
+  assert.deepEqual(first.recent,(await local(panel.dates[firstEnd],weights,true)).recent);
+  assert.equal(first.recent.length,1);
+  assert.equal((await serve({...snapshot,rankings:[]})(null)).code,503);
+  assert.deepEqual((await serve({...snapshot,rankingVersion:0,rankings:[]})(null)).recent,expected);
 });

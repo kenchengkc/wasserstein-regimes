@@ -18,12 +18,23 @@
     <form id="inputs">
       <div class="fields"><label class="date-field">As-of date<input type="date" id="as-of" required disabled></label>
       <fieldset><legend>Portfolio weights (%)</legend><div id="weights"></div></fieldset></div>
+      <label class="recent-option"><input id="include-recent" type="checkbox"> Include drawdowns for the last 21 trading sessions</label>
       <div class="actions"><button type="submit">Compare periods</button><span id="sum"></span></div>
     </form>
     <p id="status" role="status" aria-live="polite"></p>
   </section>
   <section id="results" aria-label="Scenario results" hidden>
-    <h2>Reference window</h2><div id="query" class="reference"></div>
+    <h2 id="reference-heading" tabindex="-1">Reference window</h2><div id="query" class="reference"></div>
+    <section id="recent" hidden aria-labelledby="recent-heading">
+      <h2 id="recent-heading">Drawdowns by trading session</h2>
+      <p class="note" id="recent-note">Reference shows the portfolio’s drawdown in each 63-session window. Each method shows the largest loss among its three matches. Select a date to inspect its holdings.</p>
+      <div class="recent-table" role="region" aria-label="Session history" tabindex="0">
+        <table aria-labelledby="recent-heading" aria-describedby="recent-note">
+          <thead><tr><th scope="col">As-of date</th><th scope="col">Reference</th><th scope="col">Wasserstein</th><th scope="col">Covariance</th></tr></thead>
+          <tbody id="sessions"></tbody>
+        </table>
+      </div>
+    </section>
     <h2>Historical matches</h2>
     <p class="note">Holding contributions are percentage points of portfolio value at the peak. Negative values drove the loss. Positive values offset it.</p>
     <div id="matches"></div>

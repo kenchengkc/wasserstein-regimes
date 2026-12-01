@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 (() => {
   "use strict";
-  const {symbols, findMatches, historyRange, parseWeights, portfolioReport, validatePanel} = ScenarioModel;
+  const {symbols, createReporter, historyRange, parseWeights, validatePanel} = ScenarioModel;
   const byId = id => document.getElementById(id);
   const asOf = byId("as-of"), status = byId("status"), results = byId("results");
-  let panel, cached, revision=0;
+  const includeRecent = byId("include-recent");
+  let localReport, revision=0;
   function node(tag, text, cls) {
     const el = document.createElement(tag);
     if (text !== undefined) el.textContent=text;
@@ -37,7 +38,8 @@
     asOf.disabled=false;
   }
   function setPanel(data) {
-    panel=validatePanel(data); cached=null;
+    const panel=validatePanel(data);
+    localReport=createReporter(panel);
     byId("source").textContent={
       demo:"Simulated example · five assets", market:"ETF study · adjusted-close snapshot", custom:"Your ETF data · adjusted closes"
     }[panel.kind];
@@ -70,10 +72,10 @@
     el.append(table); return el;
   }
   async function hostedReport(date, percentages) {
-    const useDefault = date === null && percentages.every(w => w === 20);
+    const useDefault = date === null && !includeRecent.checked && percentages.every(w => w === 20);
     const options = useDefault ? {} : {
       method: "POST", headers: {"Content-Type":"application/json"},
-      body: JSON.stringify({asOf:date, weights:percentages})
+      body: JSON.stringify({asOf:date, weights:percentages, includeRecent:includeRecent.checked})
     };
     let response, payload;
     try {
@@ -85,34 +87,47 @@
     if (!response.ok) throw new Error(payload.error || "ETF history is temporarily unavailable. Try Compare periods again.");
     return payload;
   }
-  async function localReport(date,weights,version) {
-    if (!cached || cached.date!==date) {
-      const scores=await findMatches(panel,date,async () => {
-        await new Promise(resolve=>setTimeout(resolve,0));
-        if (revision!==version) throw new Error("Superseded input");
+  const monthDay = new Intl.DateTimeFormat("en-US",{month:"short",day:"numeric",timeZone:"UTC"});
+  function renderSessions(recent) {
+    byId("recent").hidden=!recent;
+    const body=byId("sessions");
+    body.replaceChildren();
+    if (!recent) return;
+    for (const day of recent) {
+      const row=body.insertRow(), date=row.insertCell(), open=node("button");
+      open.append(monthDay.format(new Date(day.date+"T00:00:00Z")),node("span",day.date.slice(0,4),"session-year"));
+      open.type="button";
+      open.setAttribute("aria-label","Open report for "+day.date);
+      open.addEventListener("click",async () => {
+        asOf.value=day.date;
+        includeRecent.checked=false;
+        await compare();
+        if (!results.hidden) byId("reference-heading").focus();
       });
-      if (version!==revision) return;
-      cached={date,scores};
+      date.append(open);
+      for (const value of [day.reference,day.wasserstein,day.covariance])
+        row.append(node("td",pct(value),value<0 ? "loss" : ""));
     }
-    return portfolioReport(panel,weights,cached.scores);
   }
   async function compare() {
     const version=++revision, date=asOf.disabled ? null : asOf.value;
     results.hidden=true;
     try {
       const values=fields.map(f=>f.value), weights=parseWeights(values);
-      message(panel ? "Searching earlier periods…" : "Comparing historical ETF periods…");
-      let report;
-      if (panel) {
-        report=await localReport(date,weights,version);
+      message(includeRecent.checked ? "Comparing recent trading sessions…" : "Comparing historical periods…");
+      let response;
+      if (localReport) {
+        response=await localReport(date,weights,includeRecent.checked,async () => {
+          await new Promise(resolve=>setTimeout(resolve,0));
+          if (revision!==version) throw new Error("Superseded input");
+        });
       } else {
-        const response=await hostedReport(date,values.map(Number));
-        if (version!==revision) return;
-        setHistory(response.history);
-        report=response.report;
+        response=await hostedReport(date,values.map(Number));
       }
       if (version!==revision) return;
-      const {query, count, wasserstein, covariance}=report;
+      if (response.history) setHistory(response.history);
+      const {query, count, wasserstein, covariance}=response.report;
+      renderSessions(response.recent);
       const reference=byId("query"); reference.replaceChildren();
       addMetric(reference,"Window (opening close to final close)",interval(query.start,query.end));
       addMetric(reference,"Portfolio drawdown",pct(query.drawdown));

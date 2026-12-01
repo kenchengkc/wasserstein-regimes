@@ -84,4 +84,12 @@ Use `.env` locally if desired but never commit it. Tests use artificial fixtures
 
 The live report uses the same snapshot as the joint ETF study. The server verifies the panel checksum and returns match dates, distances, portfolio drawdowns and holding contributions. A report opened from a local export runs the same calculations in the browser.
 
-To install a study snapshot in another deployment, run `python scripts/export_scenarios.py` with the source files named in `configs/joint_market.yaml`. Compute the SHA-256 of `artifacts/scenarios/etf-panel.json` and upload it to a private Vercel Blob store at `scenarios/<sha256>.json`. Connect the store to the deployment environment and set `SCENARIO_PANEL_URL` to the private blob URL. The function reads it using the store’s server-side `BLOB_READ_WRITE_TOKEN`. To publish a new vintage, upload it under its own checksum, update the URL and redeploy.
+To install a study snapshot in another deployment, run `python scripts/export_scenarios.py` with the source files named in `configs/joint_market.yaml`. The following command builds the historical match index for that vintage.
+
+```sh
+node scripts/index_scenarios.cjs artifacts/scenarios/etf-panel.json artifacts/scenarios/indexed-etf-panel.json
+```
+
+The index stores the three matches under each method for every eligible trading close. Each search uses return rows dated through that close and applies the study’s historical scaling cutoff. The underlying adjusted prices still reflect later revisions. The server looks up the dates and replays the requested weights at request time. Plain panels and indexes from an earlier matching version use the exact search on demand. Run `node scripts/benchmark_scenarios.cjs artifacts/scenarios/indexed-etf-panel.json` to time both paths on the latest 21 sessions and verify their results agree. Timings exclude file loading and network latency.
+
+Compute the SHA-256 of `artifacts/scenarios/indexed-etf-panel.json` and upload it to a private Vercel Blob store at `scenarios/<sha256>.json`. Connect the store to the deployment environment and set `SCENARIO_PANEL_URL` to the private blob URL. The function reads it using the store’s server-side `BLOB_READ_WRITE_TOKEN`. To publish a new vintage, upload it under its own checksum, update the URL and redeploy.

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 const ScenarioModel = (() => {
   "use strict";
+  const rankingVersion = 1; // Bump when the matching or window-selection rules change.
   const length = 63;
   const symbols = ["SPY", "QQQ", "TLT", "GLD", "HYG"];
   const firstEnd = 4 * (length + 1) - 1;
@@ -118,10 +119,15 @@ const ScenarioModel = (() => {
     return result;
   }
 
-  async function findMatches(panel, date, yieldBatch) {
+  function reportEnd(panel, date) {
     if (!validDate(date) || date > panel.dates.at(-1)) throw new Error("Choose a date within the loaded history.");
     const end = lastClose(panel.dates,date);
     if (end < firstEnd) throw new Error("This date needs more history for three disjoint matches.");
+    return end;
+  }
+
+  async function findMatches(panel, date, yieldBatch) {
+    const end = reportEnd(panel,date);
     const queryStart = end-length;
     const rows = standardize(panel,end);
     const count = queryStart-length;
@@ -177,6 +183,37 @@ const ScenarioModel = (() => {
     };
   }
 
+  function createReporter(panel, rankings) {
+    // Local exports and older snapshots compute matches on demand, keyed by trading close.
+    const cache = new Map();
+    async function reportAt(end, weights, yieldBatch) {
+      let scores = rankings ? rankings[end - firstEnd] : cache.get(end);
+      if (!scores) {
+        scores = await findMatches(panel, panel.dates[end], yieldBatch);
+        if (cache.size >= 32) cache.delete(cache.keys().next().value);
+        cache.set(end, scores);
+      }
+      return portfolioReport(panel, weights, scores);
+    }
+
+    return async function reportForDate(date, weights, includeRecent = false, yieldBatch) {
+      const end = reportEnd(panel, date);
+      const report = await reportAt(end, weights, yieldBatch);
+      if (!includeRecent) return {report};
+      const recent = [];
+      for (let i = end; i >= Math.max(firstEnd, end - 20); i--) {
+        const day = i === end ? report : await reportAt(i, weights, yieldBatch);
+        recent.push({
+          date: day.query.end,
+          reference: day.query.drawdown,
+          wasserstein: Math.min(...day.wasserstein.map(match => match.drawdown)),
+          covariance: Math.min(...day.covariance.map(match => match.drawdown))
+        });
+      }
+      return {report, recent};
+    };
+  }
+
   // Deterministic synthetic history for model verification.
   function demoPanel() {
     let state=42;
@@ -199,6 +236,6 @@ const ScenarioModel = (() => {
     }
     return {version:1,kind:"demo",symbols,scaleCutoff:"2022-12-30",dates,returns,directions};
   }
-  return {length, symbols, firstEnd, parseWeights, chooseThree, validatePanel, replay, findMatches, historyRange, portfolioReport, validDate, demoPanel};
+  return {rankingVersion, length, symbols, firstEnd, createReporter, parseWeights, chooseThree, validatePanel, replay, findMatches, historyRange, portfolioReport, validDate, demoPanel};
 })();
 if (typeof module !== "undefined") module.exports = ScenarioModel;
