@@ -10,7 +10,7 @@ from pathlib import Path
 
 import numpy as np
 
-from .transport import _pairwise_sorted_costs, _windows, pairwise_distance
+from .transport import _pairwise_sorted_costs, _positive_int, _windows, pairwise_distance
 
 
 class WassersteinKMeans:
@@ -36,10 +36,10 @@ class WassersteinKMeans:
     ):
         if metric not in ("w1", "w2"):
             raise ValueError("metric must be 'w1' or 'w2'")
-        self.n_clusters = self._positive_int(n_clusters, "n_clusters")
-        requested_n_init = self._positive_int(n_init, "n_init")
-        self.max_iter = self._positive_int(max_iter, "max_iter")
-        self.chunk_size = self._positive_int(chunk_size, "chunk_size")
+        self.n_clusters = _positive_int(n_clusters, "n_clusters")
+        requested_n_init = _positive_int(n_init, "n_init")
+        self.max_iter = _positive_int(max_iter, "max_iter")
+        self.chunk_size = _positive_int(chunk_size, "chunk_size")
         if isinstance(tol, bool) or not isinstance(tol, Real) or not math.isfinite(tol) or tol < 0:
             raise ValueError("tol must be a finite nonnegative number")
         if random_state is not None and (
@@ -71,30 +71,26 @@ class WassersteinKMeans:
         self.random_state = None if random_state is None else int(random_state)
         self.tol = float(tol)
 
-    @staticmethod
-    def _positive_int(value, name):
-        if isinstance(value, bool) or not isinstance(value, Integral) or value < 1:
-            raise ValueError(f"{name} must be a positive integer")
-        return int(value)
-
     def _objective_costs(self, samples, centers):
         return _pairwise_sorted_costs(samples, centers, self.objective_power, self.chunk_size)
 
-    def _initial_centers(self, samples, rng):
+    def _initial_centers(self, unique, rng):
         if not isinstance(self.initialization, str):
-            if self.initialization.shape[1] != samples.shape[1]:
+            if self.initialization.shape[1] != unique.shape[1]:
                 raise ValueError("explicit initialization atom count must match samples")
             return self.initialization.copy()
 
-        unique = np.unique(samples, axis=0)
         if self.initialization == "random":
             indices = rng.choice(len(unique), self.n_clusters, replace=False)
             return unique[indices].copy()
 
         chosen = [int(rng.integers(len(unique)))]
+        # Each new center can only reduce the nearest cost per window.
+        costs = np.full(len(unique), np.inf)
         while len(chosen) < self.n_clusters:
-            costs = self._objective_costs(unique, unique[chosen]).min(axis=1)
-            costs[chosen] = 0.0
+            latest = self._objective_costs(unique, unique[chosen[-1:]])[:, 0]
+            np.minimum(costs, latest, out=costs)
+            costs[chosen[-1]] = 0.0
             total = float(costs.sum())
             if not math.isfinite(total) or total <= 0:
                 remaining = np.setdiff1d(np.arange(len(unique)), chosen, assume_unique=False)
@@ -130,37 +126,27 @@ class WassersteinKMeans:
                 )
         return centers
 
-    def _run(self, samples, initial):
-        centers = initial.copy()
-        previous_labels = None
-        initial_costs = self._objective_costs(samples, centers)
-        history = [float(initial_costs.min(axis=1).sum())]
+    def _assign(self, samples, centers):
+        costs = self._objective_costs(samples, centers)
+        labels = costs.argmin(axis=1)
+        return labels, float(costs[np.arange(len(samples)), labels].sum())
+
+    def _run(self, samples, centers):
+        labels, objective = self._assign(samples, centers)
+        history = [objective]
         converged = False
 
         for iteration in range(1, self.max_iter + 1):
-            labels = self._objective_costs(samples, centers).argmin(axis=1)
             new_centers = self._barycenters(samples, labels, centers)
-            updated_costs = self._objective_costs(samples, new_centers)
-            updated_labels = updated_costs.argmin(axis=1)
-            objective = float(updated_costs[np.arange(len(samples)), updated_labels].sum())
+            updated_labels, objective = self._assign(samples, new_centers)
             history.append(objective)
             shift = float(np.max(np.abs(new_centers - centers)))
             occupied = len(np.unique(updated_labels)) == self.n_clusters
-            centers = new_centers
-            if occupied and (
-                np.array_equal(updated_labels, labels)
-                or (previous_labels is not None and np.array_equal(updated_labels, previous_labels))
-                or shift <= self.tol
-            ):
-                converged = True
+            converged = occupied and (np.array_equal(updated_labels, labels) or shift <= self.tol)
+            centers, labels = new_centers, updated_labels
+            if converged:
                 break
-            previous_labels = updated_labels
-
-        final_costs = self._objective_costs(samples, centers)
-        final_labels = final_costs.argmin(axis=1)
-        final_objective = float(final_costs[np.arange(len(samples)), final_labels].sum())
-        history[-1] = final_objective
-        return centers, final_labels, final_objective, tuple(history), iteration, converged
+        return centers, labels, objective, tuple(history), iteration, converged
 
     def fit(self, samples):
         quantiles = np.sort(_windows(samples, "samples"), axis=1)
@@ -168,10 +154,10 @@ class WassersteinKMeans:
         if len(unique) < self.n_clusters:
             raise ValueError("n_clusters exceeds the number of distinct distributions")
         rng = np.random.default_rng(self.random_state)
-        results = [
-            self._run(quantiles, self._initial_centers(quantiles, rng))
+        results = (
+            self._run(quantiles, self._initial_centers(unique, rng))
             for _ in range(self.n_init)
-        ]
+        )
         centers, labels, inertia, history, n_iter, converged = min(
             results, key=lambda result: result[2]
         )
