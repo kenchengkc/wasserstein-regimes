@@ -27,7 +27,7 @@ The CSV is local at `data/raw/spy_daily_2026-08-31.csv`. Source data is not bund
 A new snapshot can be acquired with:
 
 ```bash
-python scripts/download_spy.py --output data/raw/spy_new_snapshot.csv
+python scripts/download_etf.py --output data/raw/spy_new_snapshot.csv
 ```
 
 This refuses overwrites. A fresh provider download may differ from the study's

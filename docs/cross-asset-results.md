@@ -45,7 +45,7 @@ Acquisition timestamps, full snapshot hashes, model manifests, aggregate fold me
 
 ## Reproduction
 
-Install the research and data extras, acquire each asset with `scripts/download_spy.py --symbol TICKER` (see its `--help`), and use the frozen configurations under `configs/cross_asset/`. Live downloads can revise historical prices and will not necessarily match the recorded hashes. Do not replace a frozen hash silently.
+Install the research and data extras, acquire each asset with `scripts/download_etf.py --symbol TICKER` (see its `--help`), and use the frozen configurations under `configs/cross_asset/`. Live downloads can revise historical prices and will not necessarily match the recorded hashes. Do not replace a frozen hash silently.
 
 ```sh
 regimes cross-asset --config configs/cross_asset/study.yaml --stage development
