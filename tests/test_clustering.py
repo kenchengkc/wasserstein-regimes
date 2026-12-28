@@ -35,6 +35,19 @@ def test_fit_is_deterministic_consistent_and_uses_metric_objective(metric, power
     assert np.all(np.diff(first.objective_history_) <= 1e-10)
 
 
+@pytest.mark.parametrize("metric,history", [("w1", (18, 11)), ("w2", (146, 37.5))])
+def test_iteration_limit_keeps_assignments_for_the_updated_centers(metric, history):
+    samples = np.array([[0], [1], [2], [9], [10]])
+    model = WassersteinKMeans(
+        metric=metric, n_clusters=2, initialization=[[0], [1]], max_iter=1,
+    ).fit(samples)
+    assert not model.converged_
+    np.testing.assert_array_equal(model.labels_, [0, 0, 0, 1, 1])
+    np.testing.assert_array_equal(model.labels_, model.predict(samples))
+    assert model.objective_history_ == history
+    assert model.inertia_ == history[-1]
+
+
 def test_w2_explicit_initialization_matches_sklearn_quantile_oracle():
     samples = separated_windows(21)
     quantiles = np.sort(samples, axis=1)

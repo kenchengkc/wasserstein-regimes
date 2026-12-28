@@ -68,7 +68,6 @@ def sliced_w2(samples, centers, projections, *, scales=None, chunk_size=32):
     x, y = _joint(samples, size), _joint(centers, size)
     if x.shape[1:] != y.shape[1:]:
         raise ValueError("samples and centers must have identical atom and asset dimensions")
-    size = _positive_int(chunk_size, "chunk_size")
     directions, scale = _geometry(x.shape[2], projections, scales)
     out = np.empty((len(x), len(y)))
     for j in range(0, len(y), size):

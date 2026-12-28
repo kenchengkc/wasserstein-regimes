@@ -5,7 +5,7 @@ const {createReporter, rankingVersion, validatePanel} = require("../docs/scenari
 
 async function main() {
   const file = process.argv[2];
-  if (!file) throw new Error("Usage: node scripts/benchmark_scenarios.cjs <indexed-panel.json>");
+  if (!file) throw new Error("Usage: node benchmarks/scenarios.cjs <indexed-panel.json>");
   const snapshot = JSON.parse(readFileSync(file, "utf8"));
   const panel = validatePanel(snapshot.panel);
   assert.equal(snapshot.rankingVersion, rankingVersion);
