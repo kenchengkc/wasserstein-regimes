@@ -1,0 +1,14 @@
+{% extends "main.html" %}
+
+{% block container %}
+  <div class="md-content" data-md-component="content">
+    <article class="md-content__inner md-typeset paper">
+      {{ page.content }}
+    </article>
+  </div>
+{% endblock %}
+
+{% block scripts %}
+  {{ super() }}
+  <script src="{{ 'javascripts/window-pairs.js' | url }}"></script>
+{% endblock %}

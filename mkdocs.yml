@@ -1,16 +1,16 @@
 site_name: Wasserstein Regimes
+site_url: https://wasserstein-regimes.vercel.app/
+site_author: Ken Cheng
 site_description: Market regime research using full return distributions and optimal transport.
-repo_url: https://github.com/kenchengkc/wasserstein-regimes
-repo_name: kenchengkc/wasserstein-regimes
 copyright: Original project code and documentation licensed under GNU GPL v3 only.
 theme:
   name: material
   custom_dir: overrides
-  logo: assets/brand/wasserstein-regimes-logo.png
-  favicon: assets/brand/wasserstein-regimes-logo.png
+  logo: assets/brand/wasserstein-regimes-mark.png
+  favicon: assets/brand/wasserstein-regimes-mark.png
   font: false
   palette:
-    primary: teal
+    primary: white
     accent: teal
   features:
     - navigation.sections
@@ -39,9 +39,14 @@ nav:
           - Robustness: joint-validation-protocol.md
           - Risk forecasting: risk-protocol.md
   - Research agenda: research-roadmap.md
+  - Source code: https://github.com/kenchengkc/wasserstein-regimes
 plugins:
   - search
+hooks:
+  - scripts/docs_figures.py
 markdown_extensions:
+  - attr_list
+  - md_in_html
   - tables
   - toc:
       permalink: true
@@ -53,7 +58,10 @@ markdown_extensions:
           format: !!python/name:pymdownx.superfences.fence_code_format
   - pymdownx.arithmatex:
       generic: true
+extra:
+  source_url: https://github.com/kenchengkc/wasserstein-regimes
 extra_css:
+  - stylesheets/publication.css
   - stylesheets/brand.css
 extra_javascript:
   - javascripts/mathjax.js

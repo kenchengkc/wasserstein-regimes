@@ -1,0 +1,31 @@
+{#- Material's header with links to the main parts of the publication. -#}
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="{{ lang.t('header') }}">
+    <a href="{{ nav.homepage.url | url }}" title="{{ config.site_name | e }}" class="md-header__button md-logo" aria-label="{{ config.site_name }}" data-md-component="logo">
+      {% include "partials/logo.html" %}
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      {% include ".icons/material/menu.svg" %}
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">{{ config.site_name }}</span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">{% if page %}{{ page.title }}{% endif %}</span>
+        </div>
+      </div>
+    </div>
+    <div class="header-links">
+      <a href="{{ 'scenarios/' | url }}">Scenario report</a>
+      <a href="{{ nav.homepage.url | url }}#published-studies">Studies</a>
+      <a href="{{ 'methods/' | url }}">Methods</a>
+      <a href="{{ config.extra.source_url }}">Code</a>
+    </div>
+    <label class="md-header__button md-icon" for="__search">
+      {% include ".icons/material/magnify.svg" %}
+    </label>
+    {% include "partials/search.html" %}
+  </nav>
+</header>
