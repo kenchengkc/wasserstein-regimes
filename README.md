@@ -8,7 +8,7 @@ Clustering by volatility alone produced almost the same holdout assignments
 using joint distributions to forecast risk did worse on average than all four
 baselines. The uncertainty intervals include zero.
 
-[Try the portfolio scenario report](https://wasserstein-regimes.vercel.app/scenarios/) · [Inspect the results](results/) · [Read the methods](docs/methods.md)
+[Read the study](https://wasserstein-regimes.vercel.app/) · [Try the portfolio scenario report](https://wasserstein-regimes.vercel.app/scenarios/) · [Inspect the results](results/) · [Methods](docs/methods.md)
 
 ## What the distances capture
 
@@ -29,15 +29,21 @@ a sample of candidates. Both methods discard the order of days within a window.
 
 ## Try it without market data
 
-From a checkout with Python 3.11+ in a virtual environment, run the
-[volatility-switching example](examples/synthetic.py). The estimators need only NumPy.
+You need Python 3.11 or newer. The estimators depend only on NumPy.
 
 ```sh
+git clone https://github.com/kenchengkc/wasserstein-regimes.git
+cd wasserstein-regimes
+python3 -m venv .venv && source .venv/bin/activate
 python -m pip install -e .
 python examples/synthetic.py
 ```
 
-Here two assets have the same individual returns in both windows.
+The [example](examples/synthetic.py) simulates returns that alternate between a
+daily volatility of 0.007 and 0.025, then fits two states. Look for
+`centroid_std` in the output: the fitted centers land close to those two values.
+
+In the next example, two assets have the same individual returns in both windows.
 Only their pairing changes. Two diagonal projections distinguish the windows.
 
 ```python
@@ -84,14 +90,17 @@ Start with the [data requirements](docs/data.md), then follow the
 [SPY workflow](docs/research-workflow.md), [joint protocol](docs/joint-market-protocol.md),
 [frozen scoring guide](docs/execution-workflow.md) or [risk workflow](docs/risk-workflow.md).
 The repository includes [configurations](configs/) and aggregate results.
-Market CSVs, fitted medoids and per-forecast records stay local. A different
-snapshot hash identifies a new study.
+Market CSVs, daily returns, fitted medoids and per-forecast records stay local.
+A different snapshot hash identifies a new study.
 
 ```sh
 python -m pip install -e '.[research,dev]'
 python -m pytest
 node --test tests/scenarios.test.cjs
 ```
+
+To preview the site, install `requirements-docs.txt` and run `python -m mkdocs serve`.
+The build draws the overview figures from saved aggregates in `results/`.
 
 Inspired by Horvath, Issa and Muguruza's [hourly study](docs/paper-review.md).
 This implementation uses daily data. [Research questions](docs/research-roadmap.md) ·

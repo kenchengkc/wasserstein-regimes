@@ -2,10 +2,12 @@ cff-version: 1.2.0
 message: "Please cite the motivating paper when using this methodology."
 title: "Wasserstein Regimes"
 type: software
-version: 0.1.0
+version: 0.2.0
 license: GPL-3.0-only
 authors:
-  - name: "Wasserstein Regimes contributors"
+  - family-names: Cheng
+    given-names: Ken
+repository-code: "https://github.com/kenchengkc/wasserstein-regimes"
 preferred-citation:
   type: article
   title: "Clustering Market Regimes using the Wasserstein Distance"
