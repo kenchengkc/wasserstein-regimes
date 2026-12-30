@@ -80,6 +80,10 @@ Each adapter exposes coverage, bar convention, adjustment support, and rate-limi
 
 Use `.env` locally if desired but never commit it. Tests use artificial fixtures or specifically redistributable samples. Provider integration tests are opt-in and credential-gated. Code and documentation are GPL-3.0-only; raw or derived third-party data must satisfy the provider's separate terms before any repository or report publication.
 
+## Overview figures
+
+`python -m scripts.export_overview` writes `results/overview/aggregate.json` from the five snapshots named in `configs/joint_market.yaml`. The file holds 20 interpolated quantiles, the mean, the volatility and the squared-distance split for each example window, plus dates, distances and drawdowns from the default scenario report. It records the snapshot hashes and contains no prices or daily returns. Every quantile level falls between two observations. The site build draws the figures from this file and from `results/risk_forecasting/aggregate.json`.
+
 ## Live portfolio scenario history
 
 The live report uses the same snapshot as the joint ETF study. The server verifies the panel checksum and returns match dates, distances, portfolio drawdowns and holding contributions. A report opened from a local export runs the same calculations in the browser.

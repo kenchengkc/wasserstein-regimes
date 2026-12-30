@@ -3,6 +3,7 @@
 import argparse
 import base64
 import json
+import re
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -15,6 +16,7 @@ from wasserstein_regimes.joint_market import _directions, load_panel, validate_c
 
 
 ROOT = Path(__file__).resolve().parents[1]
+SITE = "https://wasserstein-regimes.vercel.app/"
 
 
 def write_private(path, text):
@@ -38,27 +40,50 @@ def custom_panel(path, symbols):
     return panel
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--prices", type=Path, help="Daily adjusted closes in Date,SPY,QQQ,TLT,GLD,HYG columns")
-    args = parser.parse_args()
+def study_config():
     config = yaml.safe_load((ROOT / "configs/joint_market.yaml").read_text())
     for asset in config["assets"]:
         asset["dataset"] = str(ROOT / asset["dataset"])
     validate_config(config)
-    if args.prices:
-        panel = custom_panel(args.prices, [a["symbol"] for a in config["assets"]])
-    else:
-        panel, _, _, _ = load_panel(config, config["assessment_end"])
+    return config
+
+
+def panel_json(config, panel, kind="market"):
+    """Serialize a synchronized panel for the scenario engine."""
     first = next(iter(panel.values()))
     dates = [first.price_start[0], *first.dates]
-    payload = json.dumps({
-        "version": 1, "kind": "custom" if args.prices else "market", "symbols": list(panel),
-        "scaleCutoff": dates[252].date().isoformat() if args.prices else config["train_end"],
+    return json.dumps({
+        "version": 1, "kind": kind, "symbols": list(panel),
+        "scaleCutoff": dates[252].date().isoformat() if kind == "custom" else config["train_end"],
         "dates": [date.date().isoformat() for date in dates],
         "returns": np.column_stack([series.returns for series in panel.values()]).tolist(),
         "directions": _directions(len(panel), config["n_projections"], config["seed"]).tolist(),
     }, allow_nan=False, separators=(",", ":"))
+
+
+def inline_styles(html, assets):
+    """Embed the linked stylesheets and their fonts so the report works offline."""
+    def embed(match):
+        sheet = (assets / match[1]).resolve()
+        return "<style>\n" + re.sub(
+            r'url\("([^"]+\.woff2)"\)',
+            lambda font: 'url("data:font/woff2;base64,%s")' % base64.b64encode(
+                (sheet.parent / font[1]).read_bytes()).decode(),
+            sheet.read_text(),
+        ) + "\n</style>"
+    return re.sub(r'<link rel="stylesheet" href="([^"]+)">', embed, html)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--prices", type=Path, help="Daily adjusted closes in Date,SPY,QQQ,TLT,GLD,HYG columns")
+    args = parser.parse_args()
+    config = study_config()
+    if args.prices:
+        panel = custom_panel(args.prices, [a["symbol"] for a in config["assets"]])
+    else:
+        panel, _, _, _ = load_panel(config, config["assessment_end"])
+    payload = panel_json(config, panel, "custom" if args.prices else "market")
 
     assets = ROOT / "docs/scenarios"
     html = (assets / "index.html").read_text()
@@ -67,12 +92,10 @@ def main():
     for name in ("engine.js", "app.js"):
         html = html.replace(f'<script src="{name}"></script>',
                             "<script>\n" + (assets / name).read_text() + "\n</script>")
-    html = html.replace('<link rel="stylesheet" href="report.css">',
-                        "<style>\n" + (assets / "report.css").read_text() + "\n</style>")
-    logo = base64.b64encode((ROOT / "docs/assets/brand/wasserstein-regimes-logo.png").read_bytes()).decode()
-    html = html.replace("../assets/brand/wasserstein-regimes-logo.png", "data:image/png;base64," + logo)
-    html = html.replace('href="../methods/"', 'href="https://wasserstein-regimes.vercel.app/methods/"')
-    html = html.replace('href="../"', 'href="https://wasserstein-regimes.vercel.app/"')
+    html = inline_styles(html, assets)
+    logo = base64.b64encode((ROOT / "docs/assets/brand/wasserstein-regimes-mark.png").read_bytes()).decode()
+    html = html.replace("../assets/brand/wasserstein-regimes-mark.png", "data:image/png;base64," + logo)
+    html = html.replace('href="../', f'href="{SITE}')
 
     out = ROOT / "artifacts/scenarios"
     if args.prices:

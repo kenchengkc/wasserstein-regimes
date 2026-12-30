@@ -1,0 +1,335 @@
+{
+  "provenance": {
+    "dependencies": {
+      "exchange-calendars": "4.13.4",
+      "numpy": "2.6.0",
+      "pandas": "3.1.2"
+    },
+    "snapshots": [
+      {
+        "sha256": "aeb4a4356b6d34fc4c67d7f446e98e8e91d2fc57a48065616137dea379d21b7d",
+        "sidecar_sha256": "604d8bf6e4181b83dc28fd61dadde6bbe88824f9bd246c4c419c7407a8755ccf",
+        "symbol": "SPY"
+      },
+      {
+        "sha256": "07d0fd289438c0ac786e3f3daa5b3665ef803c49154a909325bbaeb6ee4c06c2",
+        "sidecar_sha256": "82932d96cdec982ed0a0a75df71e14f0df1275fd726a0aa275abfea121f302fa",
+        "symbol": "QQQ"
+      },
+      {
+        "sha256": "a953d148eb8c1e766bcbffb317e7b7656a37f706e1f4a6474bfae138fc21ebb9",
+        "sidecar_sha256": "73397ff37012f45c793ab631c57e49510a89d4fe51e8bd2c4b08b45481aa05be",
+        "symbol": "TLT"
+      },
+      {
+        "sha256": "b6cf5fdd605bb9b035e00fc692845ca6b1eb908d6fafcaa80f613ba668bb96e7",
+        "sidecar_sha256": "1535707d9dd12de245c88730d8b2984b71a0ed956fe36be23253050d08083e3b",
+        "symbol": "GLD"
+      },
+      {
+        "sha256": "c21ed428b212de482f466411f4080248712ff58628054778764e2e08d81e1b4e",
+        "sidecar_sha256": "c5bd7ad7686f24f89a673dc62120bfd06d13973e8e9c8fc9ba0f28c69fc701d5",
+        "symbol": "HYG"
+      }
+    ],
+    "sources": {
+      "docs/scenarios/engine.js": "9d217d53fbc1f7f32b1ee228462f22d47541b81f109aed9036b66774a2cbe1cc",
+      "scripts/export_overview.py": "3ef1f82b3c9681f30662e6358ffd0014c6bc5a63f66667674af1dab0055c9030",
+      "src/wasserstein_regimes/data.py": "cb1d7ba44497c9c3fa26d657115d742a9bec539f331224dcc17f951b46eef7f4",
+      "src/wasserstein_regimes/transport.py": "469ead5a5f7a2f9067f4adaf89bc37a3571605c8c8eccd9685f8713d051725c7",
+      "src/wasserstein_regimes/windows.py": "289e6887962e20ebf88646e2052b29e701e39037b74b1acd4bf687410db50119"
+    }
+  },
+  "publication": "Aggregate evidence only; prices and daily returns retained locally.",
+  "scenario": {
+    "count": 4752,
+    "covariance": [
+      {
+        "distance": 0.828703,
+        "drawdown": -0.073226,
+        "end": "2026-05-26",
+        "peak": "2026-03-02",
+        "start": "2026-02-24",
+        "trough": "2026-03-27"
+      },
+      {
+        "distance": 1.290701,
+        "drawdown": -0.03269,
+        "end": "2026-01-07",
+        "peak": "2025-10-20",
+        "start": "2025-10-07",
+        "trough": "2025-11-20"
+      },
+      {
+        "distance": 1.295066,
+        "drawdown": -0.059589,
+        "end": "2020-10-22",
+        "peak": "2020-09-02",
+        "start": "2020-07-24",
+        "trough": "2020-09-23"
+      }
+    ],
+    "history": {
+      "earliestAsOf": "2008-04-15",
+      "first": "2007-04-11",
+      "last": "2026-08-31"
+    },
+    "query": {
+      "drawdown": -0.055866,
+      "end": "2026-08-31",
+      "start": "2026-06-01"
+    },
+    "wasserstein": [
+      {
+        "distance": 0.221673,
+        "drawdown": -0.073226,
+        "end": "2026-05-18",
+        "peak": "2026-03-02",
+        "start": "2026-02-17",
+        "trough": "2026-03-27"
+      },
+      {
+        "distance": 0.280052,
+        "drawdown": -0.031209,
+        "end": "2010-01-25",
+        "peak": "2010-01-19",
+        "start": "2009-10-22",
+        "trough": "2010-01-22"
+      },
+      {
+        "distance": 0.281768,
+        "drawdown": -0.059589,
+        "end": "2020-10-20",
+        "peak": "2020-09-02",
+        "start": "2020-07-22",
+        "trough": "2020-09-23"
+      }
+    ]
+  },
+  "schema_version": 1,
+  "study": "overview_figures",
+  "transport": {
+    "asset": "SPY",
+    "pairs": [
+      {
+        "first": {
+          "end": "2017-12-29",
+          "mean": 0.10389,
+          "quantiles": [
+            -0.45,
+            -0.38,
+            -0.36,
+            -0.21,
+            -0.12,
+            -0.09,
+            -0.05,
+            -0.02,
+            0.03,
+            0.08,
+            0.12,
+            0.13,
+            0.16,
+            0.17,
+            0.21,
+            0.27,
+            0.35,
+            0.56,
+            0.71,
+            0.86
+          ],
+          "start": "2017-09-29",
+          "volatility": 0.35077
+        },
+        "name": "Late 2017 to early 2020",
+        "second": {
+          "end": "2020-04-30",
+          "mean": -0.18197,
+          "quantiles": [
+            -9.0,
+            -4.74,
+            -3.64,
+            -3.08,
+            -2.61,
+            -1.77,
+            -1.39,
+            -0.82,
+            -0.42,
+            -0.19,
+            0.13,
+            0.29,
+            0.6,
+            1.09,
+            1.48,
+            2.2,
+            2.7,
+            3.51,
+            5.12,
+            7.27
+          ],
+          "start": "2020-01-30",
+          "volatility": 3.72465
+        },
+        "squared_parts": {
+          "location": 0.081717,
+          "scale": 11.383059,
+          "shape": 0.10864
+        },
+        "w2": 3.40197
+      },
+      {
+        "first": {
+          "end": "2024-12-31",
+          "mean": 0.05334,
+          "quantiles": [
+            -1.6,
+            -0.97,
+            -0.68,
+            -0.43,
+            -0.31,
+            -0.21,
+            -0.16,
+            -0.03,
+            0.01,
+            0.04,
+            0.13,
+            0.21,
+            0.33,
+            0.41,
+            0.43,
+            0.54,
+            0.62,
+            0.77,
+            0.92,
+            1.2
+          ],
+          "start": "2024-10-01",
+          "volatility": 0.78586
+        },
+        "name": "Late 2024 to spring 2025",
+        "second": {
+          "end": "2025-05-30",
+          "mean": -0.00808,
+          "quantiles": [
+            -4.74,
+            -2.3,
+            -1.77,
+            -1.38,
+            -1.09,
+            -0.68,
+            -0.33,
+            -0.24,
+            -0.06,
+            0.04,
+            0.14,
+            0.35,
+            0.52,
+            0.63,
+            0.67,
+            0.72,
+            1.07,
+            1.6,
+            2.05,
+            2.88
+          ],
+          "start": "2025-02-28",
+          "volatility": 2.08552
+        },
+        "squared_parts": {
+          "location": 0.003772,
+          "scale": 1.689117,
+          "shape": 0.141516
+        },
+        "w2": 1.3544
+      },
+      {
+        "first": {
+          "end": "2010-01-25",
+          "mean": 0.0149,
+          "quantiles": [
+            -2.08,
+            -1.43,
+            -1.13,
+            -1.03,
+            -0.94,
+            -0.45,
+            -0.13,
+            -0.02,
+            0.12,
+            0.17,
+            0.26,
+            0.3,
+            0.35,
+            0.41,
+            0.51,
+            0.56,
+            0.69,
+            1.07,
+            1.32,
+            1.96
+          ],
+          "start": "2009-10-22",
+          "volatility": 1.02215
+        },
+        "name": "Late 2009 to summer 2026",
+        "second": {
+          "end": "2026-08-31",
+          "mean": 0.02179,
+          "quantiles": [
+            -1.57,
+            -1.25,
+            -0.79,
+            -0.68,
+            -0.48,
+            -0.31,
+            -0.29,
+            -0.2,
+            -0.15,
+            -0.08,
+            0.02,
+            0.14,
+            0.24,
+            0.35,
+            0.41,
+            0.61,
+            0.73,
+            0.85,
+            1.49,
+            1.71
+          ],
+          "start": "2026-06-01",
+          "volatility": 0.85686
+        },
+        "squared_parts": {
+          "location": 4.8e-05,
+          "scale": 0.027322,
+          "shape": 0.037207
+        },
+        "w2": 0.25412
+      }
+    ],
+    "quantile_levels": [
+      0.025,
+      0.075,
+      0.125,
+      0.175,
+      0.225,
+      0.275,
+      0.325,
+      0.375,
+      0.425,
+      0.475,
+      0.525,
+      0.575,
+      0.625,
+      0.675,
+      0.725,
+      0.775,
+      0.825,
+      0.875,
+      0.925,
+      0.975
+    ],
+    "returns": "log returns of adjusted closes, percentage points",
+    "window_length": 63
+  }
+}
