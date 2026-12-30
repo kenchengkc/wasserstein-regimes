@@ -4,17 +4,21 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Portfolio scenario report · Wasserstein Regimes</title>
-  <link rel="icon" href="../assets/brand/wasserstein-regimes-logo.png">
+  <meta name="description" content="Compare a recent market window with its closest historical matches and see what each holding contributed to the loss.">
+  <link rel="icon" href="../assets/brand/wasserstein-regimes-mark.png">
+  <link rel="stylesheet" href="../stylesheets/publication.css">
   <link rel="stylesheet" href="report.css">
 </head>
 <body>
-<header class="mast"><a href="../" class="home"><img src="../assets/brand/wasserstein-regimes-logo.png" alt="" width="32" height="32">Wasserstein Regimes</a><a href="../methods/">Research methods</a></header>
+<header class="mast">
+  <a href="../" class="home"><img src="../assets/brand/wasserstein-regimes-mark.png" alt="" width="32" height="32">Wasserstein Regimes</a>
+  <nav aria-label="Site"><a href="../">Overview</a><a href="../#published-studies">Studies</a><a href="../methods/">Methods</a></nav>
+</header>
 <main>
   <h1>Portfolio scenario report</h1>
   <p class="intro">Your as-of date selects a 63-session market window. Compare its three closest historical matches under each method, then use your weights to measure peak-to-trough losses and each holding’s contribution.</p>
-  <section class="panel" aria-label="Portfolio inputs">
-    <div class="source"><div><strong id="source">ETF study · adjusted-close snapshot</strong><span id="coverage"></span></div>
-    </div>
+  <section class="inputs" aria-label="Portfolio inputs">
+    <p class="source"><strong id="source">ETF study · adjusted-close snapshot</strong> <span id="coverage"></span></p>
     <form id="inputs">
       <div class="fields"><label class="date-field">As-of date<input type="date" id="as-of" required disabled></label>
       <fieldset><legend>Portfolio weights (%)</legend><div id="weights"></div></fieldset></div>
@@ -24,7 +28,6 @@
     <p id="status" role="status" aria-live="polite"></p>
   </section>
   <section id="results" aria-label="Scenario results" hidden>
-    <h2 id="reference-heading" tabindex="-1">Reference window</h2><div id="query" class="reference"></div>
     <section id="recent" hidden aria-labelledby="recent-heading">
       <h2 id="recent-heading">Drawdowns by trading session</h2>
       <p class="note" id="recent-note">Reference shows the portfolio’s drawdown in each 63-session window. Each method shows the largest loss among its three matches. Select a date to inspect its holdings.</p>
@@ -35,9 +38,16 @@
         </table>
       </div>
     </section>
-    <h2>Historical matches</h2>
-    <p class="note">Holding contributions are percentage points of portfolio value at the peak. Negative values drove the loss. Positive values offset it.</p>
-    <div id="matches"></div>
+    <figure aria-labelledby="reference-heading">
+      <h2 id="reference-heading" tabindex="-1">Historical matches</h2>
+      <p class="note"><span id="query"></span> The three closest are shown under each method, in distance order. Dates run from the opening close to the final close. Loss is the portfolio’s largest peak-to-trough decline inside the window.</p>
+      <div id="matches" class="timeline"></div>
+    </figure>
+    <figure aria-labelledby="contributions-heading">
+      <h2 id="contributions-heading">What drove each loss</h2>
+      <p class="note" id="contributions-note">Holding contributions are percentage points of portfolio value at the peak. Negative values drove the loss. Positive values offset it. All bars share one scale.</p>
+      <table id="contributions" aria-labelledby="contributions-heading" aria-describedby="contributions-note"></table>
+    </figure>
   </section>
   <details class="method"><summary>Data and calculations</summary>
     <p>The live report uses the study’s frozen Yahoo Finance adjusted-close history for SPY, QQQ, TLT, GLD and HYG. Prices include subsequent adjustments. The service receives your weights and as-of date and returns the comparison.</p>

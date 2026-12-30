@@ -5,7 +5,8 @@
   const byId = id => document.getElementById(id);
   const asOf = byId("as-of"), status = byId("status"), results = byId("results");
   const includeRecent = byId("include-recent");
-  let localReport, revision=0;
+  const methods = [["wasserstein","Wasserstein"],["covariance","Covariance"]];
+  let localReport, history, revision=0;
   function node(tag, text, cls) {
     const el = document.createElement(tag);
     if (text !== undefined) el.textContent=text;
@@ -17,9 +18,14 @@
     input.type="number"; input.min="0"; input.max="100"; input.step="any"; input.required=true; input.value="20";
     label.append(input); byId("weights").append(label); return input;
   });
-  const pct = n => (n*100).toFixed(2)+"%";
-  const points = n => (n>0?"+":"")+(n*100).toFixed(2)+" pp";
-  const interval = (first,last) => first+" – "+last;
+  const signed = (n,sign="") => {
+    const text=Math.abs(n*100).toFixed(2);
+    return Number(text) ? (n<0 ? "−" : sign)+text : text;
+  };
+  const pct = n => signed(n)+"%";
+  const day = (date,year) => new Intl.DateTimeFormat("en-US",{month:"short",day:"numeric",timeZone:"UTC",
+    ...(year && {year:"numeric"})}).format(new Date(date+"T00:00:00Z"));
+  const interval = (first,last) => day(first,first.slice(0,4)!==last.slice(0,4))+" to "+day(last,true);
 
   function message(text,error=false) { status.textContent=text; status.dataset.error=String(error); }
   function markEdited() {
@@ -30,8 +36,9 @@
     byId("sum").dataset.error=String(Math.abs(total-100)>1e-7);
     message("Apply your inputs to compare periods.");
   }
-  function setHistory(history) {
-    byId("coverage").textContent="Daily closes "+interval(history.first,history.last)+" · First report date "+history.earliestAsOf;
+  function setHistory(range) {
+    history=range;
+    byId("coverage").textContent="Daily closes "+interval(history.first,history.last)+" · First report date "+day(history.earliestAsOf,true);
     asOf.min=history.earliestAsOf;
     asOf.max=history.last;
     if (asOf.disabled) asOf.value=history.last;
@@ -47,29 +54,66 @@
     asOf.value=asOf.max;
     markEdited();
   }
-  function addMetric(container,label,value) {
-    const group=node("div"); group.append(node("small",label),node("strong",value)); container.append(group);
-  }
-  function card(method,rank,r) {
-    const el=node("article",undefined,"match "+method);
-    const heading=node("div",undefined,"card-head");
-    heading.append(node("h3",(method==="wasserstein"?"Wasserstein":"Covariance")+" · "+rank),
-      node("span","Distance "+r.distance.toPrecision(4),"distance"));
-    const metric=node("div",undefined,"metric");
-    metric.append(node("span","Maximum drawdown"),node("strong",pct(r.drawdown),r.drawdown<0?"loss":""));
-    el.append(heading,node("p",interval(r.start,r.end),"dates"),metric,
-      node("p",r.drawdown<0 ? "Peak to trough  "+interval(r.peak,r.trough) : "No decline from a prior peak.","dates"));
-    const table=node("table"), tr=table.createTHead().insertRow();
-    tr.append(node("th","Holding"),node("th",""),node("th","Contribution"));
-    const body=table.createTBody(), max=Math.max(...r.contributions.map(Math.abs));
-    for (const i of symbols.map((_,j)=>j).sort((a,b)=>r.contributions[a]-r.contributions[b])) {
-      const value=r.contributions[i], row=body.insertRow(), bar=node("td",undefined,"bar"), fill=node("i");
-      fill.style.width=(max ? 100*Math.abs(value)/max : 0)+"%";
-      if (value>0) fill.className="positive";
-      bar.setAttribute("aria-hidden","true"); bar.append(fill);
-      row.append(node("td",symbols[i]),bar,node("td",points(value),value<0?"loss":value>0?"gain":""));
+  // Every row uses the same axis, from the first loaded close to the reference window's final close.
+  function renderTimeline(query, report) {
+    const start=Date.parse(history.first), span=Date.parse(query.end)-start;
+    const at=date=>100*(Date.parse(date)-start)/span;
+    function mark(period,cls) {
+      const bar=node("i",undefined,cls);
+      bar.style.left=at(period.start)+"%"; bar.style.width=at(period.end)-at(period.start)+"%";
+      return bar;
     }
-    el.append(table); return el;
+    function row(tag,rank,period,cls,...marks) {
+      const el=node(tag,undefined,"row "+cls), track=node("span",undefined,"track");
+      track.append(...marks);
+      el.append(node("span",rank),node("span",interval(period.start,period.end)),track,node("span",pct(period.drawdown),"loss"));
+      return el;
+    }
+    const head=node("div",undefined,"head");
+    head.append(node("p","Reference window","method"),node("span","Largest loss"));
+    const parts=[head,row("div","",query,"reference",mark(query,"now"))];
+    for (const [key,name] of methods) {
+      const list=node("ol",undefined,key);
+      list.append(...report[key].map((m,i)=>row("li",i+1,m,"",mark(query,"now"),mark(m))));
+      parts.push(node("p",name,"method"),list);
+    }
+    const years=node("div",undefined,"row years"), track=node("span",undefined,"track");
+    const first=Number(history.first.slice(0,4))+1, last=Number(query.end.slice(0,4));
+    const step=Math.ceil((last-first+1)/10);
+    for (let year=first; year<=last; year+=step) {
+      const tick=node("span",year,(year-first)/step%2 ? "minor" : "");
+      tick.style.left=at(year+"-01-01")+"%"; track.append(tick);
+    }
+    years.setAttribute("aria-hidden","true"); years.append(node("span"),node("span"),track);
+    byId("matches").replaceChildren(...parts,years);
+  }
+  function renderContributions(report) {
+    const table=byId("contributions"), values=methods.flatMap(([key])=>report[key].flatMap(m=>m.contributions));
+    const low=Math.min(0,...values), range=(Math.max(0,...values)-low) || 1, zero=-100*low/range;
+    table.replaceChildren();
+    const head=table.createTHead().insertRow();
+    for (const label of ["Peak to trough","Distance",...symbols,"Loss"]) {
+      const th=node("th",label,label==="Loss" ? "total" : ""); th.scope="col"; head.append(th);
+    }
+    for (const [key,name] of methods) {
+      const body=table.createTBody(), group=body.insertRow(), title=node("th",name);
+      group.className="group"; title.colSpan=symbols.length+3; title.scope="rowgroup"; group.append(title);
+      report[key].forEach((m,i)=>{
+        const row=body.insertRow(), match=node("th",undefined,"match");
+        match.scope="row";
+        match.append(node("b",i+1),m.drawdown<0 ? interval(m.peak,m.trough) : "No decline from a prior peak.");
+        row.append(match,node("td",m.distance.toPrecision(4),"distance"));
+        m.contributions.forEach((value,j)=>{
+          const cell=node("td",signed(value,"+"),"holding"), bar=node("span",undefined,"bar"), fill=node("i",undefined,value>0 ? "offset" : "");
+          cell.dataset.symbol=symbols[j];
+          const width=100*Math.abs(value)/range;
+          fill.style.left=(value<0 ? zero-width : zero)+"%"; fill.style.width=width+"%";
+          bar.style.setProperty("--zero",zero+"%"); bar.setAttribute("aria-hidden","true"); bar.append(fill);
+          cell.append(bar); row.append(cell);
+        });
+        row.append(node("td",pct(m.drawdown),"total"));
+      });
+    }
   }
   async function hostedReport(date, percentages) {
     const useDefault = date === null && !includeRecent.checked && percentages.every(w => w === 20);
@@ -87,26 +131,25 @@
     if (!response.ok) throw new Error(payload.error || "ETF history is temporarily unavailable. Try Compare periods again.");
     return payload;
   }
-  const monthDay = new Intl.DateTimeFormat("en-US",{month:"short",day:"numeric",timeZone:"UTC"});
   function renderSessions(recent) {
     byId("recent").hidden=!recent;
     const body=byId("sessions");
     body.replaceChildren();
     if (!recent) return;
-    for (const day of recent) {
+    for (const session of recent) {
       const row=body.insertRow(), date=row.insertCell(), open=node("button");
-      open.append(monthDay.format(new Date(day.date+"T00:00:00Z"))," ",node("span",day.date.slice(0,4),"session-year"));
+      open.append(day(session.date)," ",node("span",session.date.slice(0,4),"session-year"));
       open.type="button";
-      open.setAttribute("aria-label","Open report for "+day.date);
+      open.setAttribute("aria-label","Open report for "+day(session.date,true));
       open.addEventListener("click",async () => {
-        asOf.value=day.date;
+        asOf.value=session.date;
         includeRecent.checked=false;
         await compare();
         if (!results.hidden) byId("reference-heading").focus();
       });
       date.append(open);
-      for (const value of [day.reference,day.wasserstein,day.covariance])
-        row.append(node("td",pct(value),value<0 ? "loss" : ""));
+      for (const value of [session.reference,session.wasserstein,session.covariance])
+        row.append(node("td",pct(value)));
     }
   }
   async function compare() {
@@ -126,19 +169,13 @@
       }
       if (version!==revision) return;
       if (response.history) setHistory(response.history);
-      const {query, count, wasserstein, covariance}=response.report;
+      const {query, count}=response.report;
       renderSessions(response.recent);
-      const reference=byId("query"); reference.replaceChildren();
-      addMetric(reference,"Window (opening close to final close)",interval(query.start,query.end));
-      addMetric(reference,"Portfolio drawdown",pct(query.drawdown));
-      addMetric(reference,"Earlier windows searched",count.toLocaleString());
-      const matches=byId("matches"); matches.replaceChildren();
-      wasserstein.forEach((w,i)=>{
-        const row=node("div",undefined,"rank");
-        row.append(card("wasserstein",i+1,w),card("covariance",i+1,covariance[i])); matches.append(row);
-      });
+      byId("query").textContent="The reference window was compared with "+count.toLocaleString("en-US")+" earlier windows.";
+      renderTimeline(query,response.report);
+      renderContributions(response.report);
       results.hidden=false;
-      message("Using the close on "+query.end+".");
+      message("Using the close on "+day(query.end,true)+".");
     } catch (e) { if (version===revision) message(e.message,true); }
   }
   byId("inputs").addEventListener("input",markEdited);
